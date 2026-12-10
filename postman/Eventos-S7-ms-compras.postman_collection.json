@@ -1,0 +1,1088 @@
+{
+  "info": {
+    "_postman_id": "20da147c-abb4-4d09-a45c-848d21c30457",
+    "name": "Eventos · Semana 7 · ms-compras",
+    "description": "Prueba ms-compras con Entra ID y 2 roles (ADMIN y CLIENTE).\n\n1. Completa las variables de la colección: `baseUrl` (local `http://localhost:8081` o la URL del API Gateway), `entraTenantId`, `entraClientId` y `entraClientSecret` (este último SOLO en *Current value*).\n2. En cada carpeta: Authorization → Get New Access Token, con el usuario del rol indicado.\n3. Ejecuta las carpetas en orden (0 → 5).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0 · Público (sin token)",
+      "auth": {
+        "type": "noauth"
+      },
+      "description": "Lo que cualquiera puede hacer sin iniciar sesión.",
+      "item": [
+        {
+          "name": "0.1 Salud",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 · la app está arriba\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/salud",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "salud"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "0.2 Catálogo de eventos (público)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 · catálogo público\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Es una lista\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "0.3 Comprar sin token → 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"401 · sin token no se puede comprar\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCliente\": \"Cliente Demo\",\n  \"emailCliente\": \"cliente@correo.cl\",\n  \"nombreEvento\": \"{{nombreEvento}}\",\n  \"cantidad\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "1 · ADMIN",
+      "auth": {
+        "type": "oauth2",
+        "oauth2": [
+          {
+            "key": "clientId",
+            "value": "{{entraClientId}}",
+            "type": "string"
+          },
+          {
+            "key": "accessTokenUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/token",
+            "type": "string"
+          },
+          {
+            "key": "authUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/authorize",
+            "type": "string"
+          },
+          {
+            "key": "tokenName",
+            "value": "Token ADMIN",
+            "type": "string"
+          },
+          {
+            "key": "tokenType",
+            "value": "Bearer",
+            "type": "string"
+          },
+          {
+            "key": "addTokenTo",
+            "value": "header",
+            "type": "string"
+          },
+          {
+            "key": "clientSecret",
+            "value": "{{entraClientSecret}}",
+            "type": "string"
+          },
+          {
+            "key": "scope",
+            "value": "api://{{entraClientId}}/datos.leer openid offline_access",
+            "type": "string"
+          },
+          {
+            "key": "client_authentication",
+            "value": "body",
+            "type": "string"
+          },
+          {
+            "key": "redirect_uri",
+            "value": "https://oauth.pstmn.io/v1/callback",
+            "type": "string"
+          },
+          {
+            "key": "grant_type",
+            "value": "authorization_code",
+            "type": "string"
+          },
+          {
+            "key": "authRequestParams",
+            "value": [
+              {
+                "enabled": true,
+                "key": "prompt",
+                "send_as": "request_url",
+                "value": "login"
+              }
+            ],
+            "type": "any"
+          },
+          {
+            "key": "useBrowser",
+            "value": false,
+            "type": "boolean"
+          }
+        ]
+      },
+      "description": "Inicia sesión con un usuario que tenga el rol **ADMIN** (Authorization → Get New Access Token).",
+      "item": [
+        {
+          "name": "1.1 Crear evento → 201",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Nombre único para poder repetir la demo",
+                  "pm.collectionVariables.set('nombreEvento', 'Rock Fest ' + Date.now().toString().slice(-5));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 · evento creado\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreEvento}}\",\n  \"fecha\": \"2027-06-20\",\n  \"precio\": 25000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.2 Crear el mismo evento → 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"409 · nombre repetido\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"{{nombreEvento}}\",\n  \"fecha\": \"2027-06-20\",\n  \"precio\": 25000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "1.3 ADMIN intenta comprar → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 · solo el CLIENTE compra\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCliente\": \"Cliente Demo\",\n  \"emailCliente\": \"cliente@correo.cl\",\n  \"nombreEvento\": \"{{nombreEvento}}\",\n  \"cantidad\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "2 · CLIENTE",
+      "auth": {
+        "type": "oauth2",
+        "oauth2": [
+          {
+            "key": "clientId",
+            "value": "{{entraClientId}}",
+            "type": "string"
+          },
+          {
+            "key": "accessTokenUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/token",
+            "type": "string"
+          },
+          {
+            "key": "authUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/authorize",
+            "type": "string"
+          },
+          {
+            "key": "tokenName",
+            "value": "Token CLIENTE",
+            "type": "string"
+          },
+          {
+            "key": "tokenType",
+            "value": "Bearer",
+            "type": "string"
+          },
+          {
+            "key": "addTokenTo",
+            "value": "header",
+            "type": "string"
+          },
+          {
+            "key": "clientSecret",
+            "value": "{{entraClientSecret}}",
+            "type": "string"
+          },
+          {
+            "key": "scope",
+            "value": "api://{{entraClientId}}/datos.leer openid offline_access",
+            "type": "string"
+          },
+          {
+            "key": "client_authentication",
+            "value": "body",
+            "type": "string"
+          },
+          {
+            "key": "redirect_uri",
+            "value": "https://oauth.pstmn.io/v1/callback",
+            "type": "string"
+          },
+          {
+            "key": "grant_type",
+            "value": "authorization_code",
+            "type": "string"
+          },
+          {
+            "key": "authRequestParams",
+            "value": [
+              {
+                "enabled": true,
+                "key": "prompt",
+                "send_as": "request_url",
+                "value": "login"
+              }
+            ],
+            "type": "any"
+          },
+          {
+            "key": "useBrowser",
+            "value": false,
+            "type": "boolean"
+          }
+        ]
+      },
+      "description": "Inicia sesión con un usuario que tenga el rol **CLIENTE**.",
+      "item": [
+        {
+          "name": "2.1 Reservar entradas → 201 (resumen de compra)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"201 · compra creada\", () => pm.response.to.have.status(201));",
+                  "const r = pm.response.json();",
+                  "pm.collectionVariables.set('numeroCompra', r.numeroResumen);",
+                  "pm.test(\"Total = precio x cantidad\", () => pm.expect(Number(r.precioTotal)).to.eql(Number(r.precioUnitario) * r.cantidad));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombreCliente\": \"Cliente Demo\",\n  \"emailCliente\": \"cliente@correo.cl\",\n  \"nombreEvento\": \"{{nombreEvento}}\",\n  \"cantidad\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.2 Mis compras",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 · solo mis compras\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "2.3 Mis compras filtradas por evento",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 · filtro por evento\", () => pm.response.to.have.status(200));",
+                  "const nombre = pm.collectionVariables.get(\"nombreEvento\");",
+                  "pm.test(\"Todas son de ese evento\", () => pm.response.json().forEach(c => pm.expect(c.nombreEvento).to.eql(nombre)));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras?evento={{nombreEvento}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras"
+              ],
+              "query": [
+                {
+                  "key": "evento",
+                  "value": "{{nombreEvento}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "2.4 Ver mi compra",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 · es mía\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{numeroCompra}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{numeroCompra}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "2.5 CLIENTE intenta crear evento → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 · solo ADMIN crea eventos\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/eventos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "eventos"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Evento del cliente\",\n  \"fecha\": \"2027-06-20\",\n  \"precio\": 1000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "2.6 CLIENTE intenta desactivar → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 · solo ADMIN desactiva\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{numeroCompra}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{numeroCompra}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "3 · OTRO CLIENTE",
+      "auth": {
+        "type": "oauth2",
+        "oauth2": [
+          {
+            "key": "clientId",
+            "value": "{{entraClientId}}",
+            "type": "string"
+          },
+          {
+            "key": "accessTokenUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/token",
+            "type": "string"
+          },
+          {
+            "key": "authUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/authorize",
+            "type": "string"
+          },
+          {
+            "key": "tokenName",
+            "value": "Token CLIENTE 2",
+            "type": "string"
+          },
+          {
+            "key": "tokenType",
+            "value": "Bearer",
+            "type": "string"
+          },
+          {
+            "key": "addTokenTo",
+            "value": "header",
+            "type": "string"
+          },
+          {
+            "key": "clientSecret",
+            "value": "{{entraClientSecret}}",
+            "type": "string"
+          },
+          {
+            "key": "scope",
+            "value": "api://{{entraClientId}}/datos.leer openid offline_access",
+            "type": "string"
+          },
+          {
+            "key": "client_authentication",
+            "value": "body",
+            "type": "string"
+          },
+          {
+            "key": "redirect_uri",
+            "value": "https://oauth.pstmn.io/v1/callback",
+            "type": "string"
+          },
+          {
+            "key": "grant_type",
+            "value": "authorization_code",
+            "type": "string"
+          },
+          {
+            "key": "authRequestParams",
+            "value": [
+              {
+                "enabled": true,
+                "key": "prompt",
+                "send_as": "request_url",
+                "value": "login"
+              }
+            ],
+            "type": "any"
+          },
+          {
+            "key": "useBrowser",
+            "value": false,
+            "type": "boolean"
+          }
+        ]
+      },
+      "description": "Inicia sesión con **otro** usuario CLIENTE. No puede ver la compra del primero.",
+      "item": [
+        {
+          "name": "3.1 Ver compra ajena → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"403 · la compra no te pertenece\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{numeroCompra}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{numeroCompra}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "3.2 Mis compras (no aparece la ajena)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 · lista propia\", () => pm.response.to.have.status(200));",
+                  "const n = Number(pm.collectionVariables.get(\"numeroCompra\"));",
+                  "pm.test(\"No incluye la compra ajena\", () => pm.expect(pm.response.json().map(c => c.numeroResumen)).to.not.include(n));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "4 · ADMIN desactiva",
+      "auth": {
+        "type": "oauth2",
+        "oauth2": [
+          {
+            "key": "clientId",
+            "value": "{{entraClientId}}",
+            "type": "string"
+          },
+          {
+            "key": "accessTokenUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/token",
+            "type": "string"
+          },
+          {
+            "key": "authUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/authorize",
+            "type": "string"
+          },
+          {
+            "key": "tokenName",
+            "value": "Token ADMIN",
+            "type": "string"
+          },
+          {
+            "key": "tokenType",
+            "value": "Bearer",
+            "type": "string"
+          },
+          {
+            "key": "addTokenTo",
+            "value": "header",
+            "type": "string"
+          },
+          {
+            "key": "clientSecret",
+            "value": "{{entraClientSecret}}",
+            "type": "string"
+          },
+          {
+            "key": "scope",
+            "value": "api://{{entraClientId}}/datos.leer openid offline_access",
+            "type": "string"
+          },
+          {
+            "key": "client_authentication",
+            "value": "body",
+            "type": "string"
+          },
+          {
+            "key": "redirect_uri",
+            "value": "https://oauth.pstmn.io/v1/callback",
+            "type": "string"
+          },
+          {
+            "key": "grant_type",
+            "value": "authorization_code",
+            "type": "string"
+          },
+          {
+            "key": "authRequestParams",
+            "value": [
+              {
+                "enabled": true,
+                "key": "prompt",
+                "send_as": "request_url",
+                "value": "login"
+              }
+            ],
+            "type": "any"
+          },
+          {
+            "key": "useBrowser",
+            "value": false,
+            "type": "boolean"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "4.1 Desactivar compra → 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"204 · desactivado lógico\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{numeroCompra}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{numeroCompra}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        },
+        {
+          "name": "4.2 El ADMIN la sigue viendo (activa = false)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"200 · el admin la ve\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"activa = false\", () => pm.expect(pm.response.json().activa).to.eql(false));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{numeroCompra}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{numeroCompra}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "5 · CLIENTE después del ADMIN",
+      "auth": {
+        "type": "oauth2",
+        "oauth2": [
+          {
+            "key": "clientId",
+            "value": "{{entraClientId}}",
+            "type": "string"
+          },
+          {
+            "key": "accessTokenUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/token",
+            "type": "string"
+          },
+          {
+            "key": "authUrl",
+            "value": "https://login.microsoftonline.com/{{entraTenantId}}/oauth2/v2.0/authorize",
+            "type": "string"
+          },
+          {
+            "key": "tokenName",
+            "value": "Token CLIENTE",
+            "type": "string"
+          },
+          {
+            "key": "tokenType",
+            "value": "Bearer",
+            "type": "string"
+          },
+          {
+            "key": "addTokenTo",
+            "value": "header",
+            "type": "string"
+          },
+          {
+            "key": "clientSecret",
+            "value": "{{entraClientSecret}}",
+            "type": "string"
+          },
+          {
+            "key": "scope",
+            "value": "api://{{entraClientId}}/datos.leer openid offline_access",
+            "type": "string"
+          },
+          {
+            "key": "client_authentication",
+            "value": "body",
+            "type": "string"
+          },
+          {
+            "key": "redirect_uri",
+            "value": "https://oauth.pstmn.io/v1/callback",
+            "type": "string"
+          },
+          {
+            "key": "grant_type",
+            "value": "authorization_code",
+            "type": "string"
+          },
+          {
+            "key": "authRequestParams",
+            "value": [
+              {
+                "enabled": true,
+                "key": "prompt",
+                "send_as": "request_url",
+                "value": "login"
+              }
+            ],
+            "type": "any"
+          },
+          {
+            "key": "useBrowser",
+            "value": false,
+            "type": "boolean"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "5.1 Ver compra desactivada → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"404 · para el cliente ya no existe\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/compras/{{numeroCompra}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "compras",
+                "{{numeroCompra}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8081",
+      "description": "Local o Invoke URL del API Gateway (sin / al final)"
+    },
+    {
+      "key": "entraTenantId",
+      "value": "",
+      "description": "Id. de directorio (inquilino)"
+    },
+    {
+      "key": "entraClientId",
+      "value": "",
+      "description": "Id. de aplicación (cliente)"
+    },
+    {
+      "key": "entraClientSecret",
+      "value": "",
+      "description": "Ponlo SOLO en 'Current value', nunca en 'Initial value'"
+    },
+    {
+      "key": "nombreEvento",
+      "value": "",
+      "description": "Lo llena 1.1"
+    },
+    {
+      "key": "numeroCompra",
+      "value": "",
+      "description": "Lo llena 2.1"
+    }
+  ]
+}
