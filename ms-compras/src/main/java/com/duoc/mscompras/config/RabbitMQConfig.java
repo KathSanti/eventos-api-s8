@@ -15,8 +15,8 @@ public class RabbitMQConfig {
     //Creamos la variables de contrato ms-resumenes también los usa 
 
     public static final String EXCHANGE = "compras.exchange";
-    public static final String COLA_BOLETA = "boletas.queue";
-    public static final String COLA_BOLETA_ERROR = "boletas_error.queue";
+    public static final String COLA_TICKET = "boletas.queue";
+    public static final String COLA_TICKET_ERROR = "boletas_error.queue";
     public static final String ROUTING_KEY = "boleta.creada";
     public static final String ROUTING_KEY_ERROR = "boleta.error";
 
@@ -28,24 +28,24 @@ public class RabbitMQConfig {
 
     // Cola dirable, no se pierde si se reinicia el broker de RabbitMQ
     @Bean
-    public Queue colaBoletas() {
-        return new Queue(COLA_BOLETA, true);
+    public Queue colaTicket() {
+        return new Queue(COLA_TICKET, true);
     }
 
     @Bean
-    public Queue colaBoletasError() {
-        return new Queue(COLA_BOLETA_ERROR, true);
+    public Queue colaTicketError() {
+        return new Queue(COLA_TICKET_ERROR, true);
     }
 
     // Binding: une el exchange con la cola. Lo que llegue con la key "boleta.creada" va a "boletas.queue"
     @Bean
     public Binding bindingBoletas() {
-        return BindingBuilder.bind(colaBoletas()).to(comprasExchange()).with(ROUTING_KEY);
+        return BindingBuilder.bind(colaTicket()).to(comprasExchange()).with(ROUTING_KEY);
     }
     // Binding: lo que llegue con la key "boleta.error" va a "boletas_error.queue"
     @Bean
     public Binding bindingBoletasError() {
-        return BindingBuilder.bind(colaBoletasError()).to(comprasExchange()).with(ROUTING_KEY_ERROR);
+        return BindingBuilder.bind(colaTicketError()).to(comprasExchange()).with(ROUTING_KEY_ERROR);
     }
 
 
