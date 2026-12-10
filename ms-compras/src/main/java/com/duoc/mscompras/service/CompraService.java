@@ -11,7 +11,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.duoc.mscompras.dto.CompraRequest;
 import com.duoc.mscompras.dto.CompraResponse;
+import com.duoc.mscompras.dto.TicketErrorMensaje;
+import com.duoc.mscompras.dto.TicketMensaje;
 import com.duoc.mscompras.exception.ApiException;
+import com.duoc.mscompras.messaging.TicketProducer;
 import com.duoc.mscompras.model.Compra;
 import com.duoc.mscompras.model.Evento;
 import com.duoc.mscompras.repository.CompraRepository;
@@ -20,51 +23,53 @@ import com.duoc.mscompras.security.UsuarioActual;
 
 import lombok.RequiredArgsConstructor;
 
-/**
- * CAPA 4 de seguridad: acceso al recurso.
- * @PreAuthorize ya revisó el ROL; aquí se revisa que la compra sea DE ESA PERSONA.
- *  - CLIENTE: solo sus compras activas.
- *  - ADMIN:   todas, incluso las desactivadas.
- */
 @Service
 @RequiredArgsConstructor
 public class CompraService {
 
     private final CompraRepository compraRepository;
     private final EventoRepository eventoRepository;
+    private final TicketProducer ticketProducer;
 
-    // Reservar entradas: genera el RESUMEN DE COMPRA (la boleta)
+    // genera el ticket y lo envía a la cola 1.
+    // Si algo falla, lo envía a la cola 2 y el cliente igual recibe su error.
     @Transactional
     public CompraResponse comprar(CompraRequest request, UsuarioActual usuario) {
-        String nombreEvento = request.nombreEvento().trim();
-        Evento evento = eventoRepository.findByNombreIgnoreCase(nombreEvento)
-                .orElseThrow(() -> ApiException.noEncontrado("No existe un evento con el nombre '" + nombreEvento + "'"));
+        try {
+            String nombreEvento = request.nombreEvento().trim();
+            Evento evento = eventoRepository.findByNombreIgnoreCase(nombreEvento)
+                    .orElseThrow(() -> ApiException.noEncontrado("No existe un evento con el nombre '" + nombreEvento + "'"));
 
-        if (!evento.isDisponible() || evento.getFecha().isBefore(LocalDate.now())) {
-            throw ApiException.conflicto("El evento '" + evento.getNombre() + "' no está disponible para la venta");
+            if (!evento.isDisponible() || evento.getFecha().isBefore(LocalDate.now())) {
+                throw ApiException.conflicto("El evento '" + evento.getNombre() + "' no está disponible para la venta");
+            }
+
+            // El total se calcula con el precio de la BD, nunca con uno que mande el cliente
+            BigDecimal precioUnitario = evento.getPrecio();
+            BigDecimal precioTotal = precioUnitario.multiply(BigDecimal.valueOf(request.cantidad()));
+
+            Compra compra = new Compra();
+            compra.setNombreCliente(request.nombreCliente().trim());
+            compra.setEmailCliente(request.emailCliente().trim().toLowerCase(Locale.ROOT));
+            compra.setEvento(evento);
+            compra.setCantidad(request.cantidad());
+            compra.setPrecioUnitario(precioUnitario);
+            compra.setPrecioTotal(precioTotal);
+            compra.setFechaCompra(LocalDateTime.now());
+            compra.setUsuarioId(usuario.id());   // dueño = quien viene en el token
+            compra.setActiva(true);
+
+            Compra guardada = compraRepository.save(compra);
+
+            ticketProducer.enviarBoleta(TicketMensaje.desde(guardada));   // cola 1: salió bien
+            return CompraResponse.desde(guardada);
+
+        } catch (ApiException e) {
+            // cola 2: el motivo del error y lo que mandó el cliente
+            ticketProducer.enviarError(new TicketErrorMensaje(
+                    e.getMessage(), e.getStatus().value(), request, LocalDateTime.now()));
+            throw e;   // el cliente igual recibe su 404 o 409
         }
-
-        // El total se calcula con el precio de la BD, nunca con uno que mande el cliente
-        BigDecimal precioUnitario = evento.getPrecio();
-        BigDecimal precioTotal = precioUnitario.multiply(BigDecimal.valueOf(request.cantidad()));
-
-        Compra compra = new Compra();
-        compra.setNombreCliente(request.nombreCliente().trim());
-        compra.setEmailCliente(request.emailCliente().trim().toLowerCase(Locale.ROOT));
-        compra.setEvento(evento);
-        compra.setCantidad(request.cantidad());
-        compra.setPrecioUnitario(precioUnitario);
-        compra.setPrecioTotal(precioTotal);
-        compra.setFechaCompra(LocalDateTime.now());
-        compra.setUsuarioId(usuario.id());   // dueño = quien viene en el token
-        compra.setActiva(true);
-
-        Compra guardada = compraRepository.save(compra);
-
-        // SPRINT SEMANA 7 (RabbitMQ): aquí el productor enviará la boleta a la cola,
-        // justo después de guardar la compra. Ver el plan de trabajo.
-
-        return CompraResponse.desde(guardada);
     }
 
     // Listar compras, con filtro opcional por nombre de evento
