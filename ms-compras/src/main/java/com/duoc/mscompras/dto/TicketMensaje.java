@@ -6,7 +6,7 @@ import java.time.LocalDateTime;
 
 import com.duoc.mscompras.model.Compra;
 
-public record TiketMensaje(
+public record TicketMensaje(
 
         Long numeroResumen,
         String usuarioId,
@@ -20,8 +20,8 @@ public record TiketMensaje(
         LocalDateTime fechaCompra
 
 ) {
-    public static TiketMensaje desde(Compra compra) {
-        return new TiketMensaje(
+    public static TicketMensaje desde(Compra compra) {
+        return new TicketMensaje(
                 compra.getId(), compra.getUsuarioId(),
                 compra.getNombreCliente(), compra.getEmailCliente(),
                 compra.getEvento().getNombre(), compra.getEvento().getFecha(),
