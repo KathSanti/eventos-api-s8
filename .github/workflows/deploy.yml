@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        servicio: [ms-compras]          # SPRINT: [ms-compras, ms-resumenes]
+        servicio: [ms-compras, ms-resumenes]    
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -111,6 +111,9 @@ jobs:
           ENTRA_ISSUER: ${{ vars.ENTRA_ISSUER }}
           ENTRA_JWKS_URI: ${{ vars.ENTRA_JWKS_URI }}
           ENTRA_AUDIENCE: ${{ vars.ENTRA_AUDIENCE }}
+          RABBITMQ_USER: ${{ secrets.RABBITMQ_USER }}
+          RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
         run: |
           for v in DOCKERHUB_USERNAME DOCKERHUB_TOKEN EC2_HOST EC2_USER EC2_SSH_KEY DB_HOST DB_USER DB_PASSWORD ENTRA_ISSUER ENTRA_JWKS_URI ENTRA_AUDIENCE; do
             test -n "${!v}" || { echo "::error::Falta el secret/variable $v"; exit 1; }
@@ -137,6 +140,13 @@ jobs:
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_NAME: ${{ vars.DB_NAME || 'compras_db' }}
+          RABBITMQ_USER: ${{ secrets.RABBITMQ_USER }}
+          RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
+          AWS_REGION: ${{ vars.AWS_REGION || 'us-east-1' }}
+          S3_BUCKET: ${{ vars.S3_BUCKET }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          AWS_SESSION_TOKEN: ${{ secrets.AWS_SESSION_TOKEN }}
           ENTRA_ISSUER: ${{ vars.ENTRA_ISSUER }}
           ENTRA_JWKS_URI: ${{ vars.ENTRA_JWKS_URI }}
           ENTRA_AUDIENCE: ${{ vars.ENTRA_AUDIENCE }}
@@ -144,8 +154,7 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,IMAGE_TAG,DB_HOST,DB_USER,DB_PASSWORD,DB_NAME,ENTRA_ISSUER,ENTRA_JWKS_URI,ENTRA_AUDIENCE
-          command_timeout: 15m
+          envs: DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,IMAGE_TAG,DB_HOST,DB_USER,DB_PASSWORD,DB_NAME,ENTRA_ISSUER,ENTRA_JWKS_URI,ENTRA_AUDIENCE,RABBITMQ_USER,RABBITMQ_PASSWORD,AWS_REGION,S3_BUCKET,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN          command_timeout: 15m
           script: |
             set -eu
             umask 077
