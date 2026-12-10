@@ -12,6 +12,15 @@ import com.duoc.msresumenes.repository.TicketRepository;
 import lombok.RequiredArgsConstructor;
 
 @Service
+@RequiredArgsConstructor
 public class TicketService {
-    
+
+    private final TicketRepository ticketRepository;
+
+    @Transactional
+    public void guardar(TicketMensaje mensaje) {
+        Ticket ticket = new Ticket();
+        ticket.setFechaRegistro(LocalDateTime.now());
+        ticketRepository.save(ticket);
+    }
 }
