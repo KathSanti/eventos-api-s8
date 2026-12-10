@@ -1,23 +1,13 @@
 # =====================================================================
-#  Build, Test and Deploy - Eventos Semana 7
+#  Build, Test and Deploy - Eventos Semana 8
 #
 #  3 jobs, uno detrás del otro:
 #    1) tests      -> mvn verify de cada microservicio (en PRs y en push a main)
 #    2) docker     -> construye y publica la imagen en Docker Hub (latest + sha)
 #    3) deploy-ec2 -> copia el compose a la EC2, hace pull + up y prueba /salud
 #
-#  Para sumar ms-resumenes en el sprint: agregarlo en las 2 "matrix" de abajo,
-#  agregar sus secrets y su puerto (8082) en la prueba de /salud.
-#
-#  Secrets (Settings -> Secrets and variables -> Actions -> Secrets):
-#    DOCKERHUB_USERNAME, DOCKERHUB_TOKEN
-#    EC2_HOST, EC2_USER, EC2_SSH_KEY
-#    DB_HOST, DB_USER, DB_PASSWORD            (AWS RDS MySQL)
-#  Variables (pestaña Variables):
-#    DB_NAME (opcional, por defecto compras_db)
-#    ENTRA_ISSUER, ENTRA_JWKS_URI, ENTRA_AUDIENCE
 # =====================================================================
-name: Build, Test and Deploy - Eventos S7
+name: Build, Test and Deploy - Eventos S8
 
 on:
   pull_request:
@@ -66,7 +56,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        servicio: [ms-compras]          # SPRINT: [ms-compras, ms-resumenes]
+        servicio: [ms-compras, ms-resumenes]          # SPRINT: [ms-compras, ms-resumenes]
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-qemu-action@v3
@@ -115,8 +105,7 @@ jobs:
           RABBITMQ_PASSWORD: ${{ secrets.RABBITMQ_PASSWORD }}
           S3_BUCKET: ${{ vars.S3_BUCKET }}
         run: |
-          for v in DOCKERHUB_USERNAME DOCKERHUB_TOKEN EC2_HOST EC2_USER EC2_SSH_KEY DB_HOST DB_USER DB_PASSWORD ENTRA_ISSUER ENTRA_JWKS_URI ENTRA_AUDIENCE; do
-            test -n "${!v}" || { echo "::error::Falta el secret/variable $v"; exit 1; }
+          for v in DOCKERHUB_USERNAME DOCKERHUB_TOKEN EC2_HOST EC2_USER EC2_SSH_KEY DB_HOST DB_USER DB_PASSWORD ENTRA_ISSUER ENTRA_JWKS_URI ENTRA_AUDIENCE RABBITMQ_USER RABBITMQ_PASSWORD S3_BUCKET; do            test -n "${!v}" || { echo "::error::Falta el secret/variable $v"; exit 1; }
           done
           echo "Secrets OK"
 
@@ -154,7 +143,8 @@ jobs:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,IMAGE_TAG,DB_HOST,DB_USER,DB_PASSWORD,DB_NAME,ENTRA_ISSUER,ENTRA_JWKS_URI,ENTRA_AUDIENCE,RABBITMQ_USER,RABBITMQ_PASSWORD,AWS_REGION,S3_BUCKET,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN          command_timeout: 15m
+          envs: DOCKERHUB_USERNAME,DOCKERHUB_TOKEN,IMAGE_TAG,DB_HOST,DB_USER,DB_PASSWORD,DB_NAME,ENTRA_ISSUER,ENTRA_JWKS_URI,ENTRA_AUDIENCE,RABBITMQ_USER,RABBITMQ_PASSWORD,AWS_REGION,S3_BUCKET,AWS_ACCESS_KEY_ID,AWS_SECRET_ACCESS_KEY,AWS_SESSION_TOKEN          
+          command_timeout: 15m
           script: |
             set -eu
             umask 077
@@ -168,18 +158,27 @@ jobs:
               DB_USER "$DB_USER" \
               DB_PASSWORD "$DB_PASSWORD" \
               DB_NAME "$DB_NAME" \
+              RABBITMQ_USER "$RABBITMQ_USER" \
+              RABBITMQ_PASSWORD "$RABBITMQ_PASSWORD" \
+              AWS_REGION "$AWS_REGION" \
+              S3_BUCKET "$S3_BUCKET" \
+              AWS_ACCESS_KEY_ID "${AWS_ACCESS_KEY_ID:-}" \
+              AWS_SECRET_ACCESS_KEY "${AWS_SECRET_ACCESS_KEY:-}" \
+              AWS_SESSION_TOKEN "${AWS_SESSION_TOKEN:-}" \
               ENTRA_ISSUER "$ENTRA_ISSUER" \
               ENTRA_JWKS_URI "$ENTRA_JWKS_URI" \
               ENTRA_AUDIENCE "$ENTRA_AUDIENCE" > .env.tmp
             mv .env.tmp .env
 
             printf '%s' "$DOCKERHUB_TOKEN" | docker login -u "$DOCKERHUB_USERNAME" --password-stdin > /dev/null
+            docker network inspect cloudnative-net >/dev/null 2>&1 || docker network create cloudnative-net
+            docker compose -f compose.rabbit.yml --env-file .env up -d --wait
             docker compose -f compose.ec2.yml --env-file .env pull
             docker compose -f compose.ec2.yml --env-file .env up -d --remove-orphans
             docker compose -f compose.ec2.yml --env-file .env ps
 
             # Prueba de salud. SPRINT: agregar 8082 (ms-resumenes)
-            for puerto in 8081; do
+            for puerto in 8081 8082; do
               ok=0
               for i in $(seq 1 30); do
                 if curl --fail --silent "http://127.0.0.1:$puerto/salud" > /dev/null; then ok=1; break; fi
