@@ -64,11 +64,6 @@ public class ResumenController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping("/procesar")
-    public Map<String, Integer> procesarCola() {
-        return Map.of("ticketsGuardados", ticketConsumer.procesarCola());
-    }
-
     
     private ResponseEntity<byte[]> comoDescarga(ArchivoResumen archivo) {
         return ResponseEntity.ok()
