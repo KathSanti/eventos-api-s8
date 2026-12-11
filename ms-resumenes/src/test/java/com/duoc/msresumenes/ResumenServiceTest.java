@@ -5,15 +5,17 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 
-import com.duoc.msresumenes.client.ComprasClient;
 import com.duoc.msresumenes.dto.ArchivoResumen;
 import com.duoc.msresumenes.dto.CompraDto;
 import com.duoc.msresumenes.exception.ApiException;
@@ -21,6 +23,9 @@ import com.duoc.msresumenes.model.Asset;
 import com.duoc.msresumenes.repository.S3Repository;
 import com.duoc.msresumenes.service.GeneradorResumen;
 import com.duoc.msresumenes.service.ResumenService;
+
+import main.java.com.duoc.msresumenes.model.Ticket;
+import main.java.com.duoc.msresumenes.repository.TicketRepository;
 
 // Pruebas unitarias ResumenService simulando 
 class ResumenServiceTest {
@@ -31,7 +36,10 @@ class ResumenServiceTest {
     @BeforeEach
     void preparar() {
         s3 = new S3EnMemoria();
-        servicio = new ResumenService(new ComprasFalso(), s3, new GeneradorResumen());
+        // La tabla "ticket" falsa solo existe el ticket 15. Cualquier otro número no está guardado
+        TicketRepository tickets = mock(TicketRepository.class);
+        when(tickets.findByNumeroResumen(15L)).thenReturn(Optional.of(ticket15()));
+        servicio = new ResumenService(tickets, s3, new GeneradorResumen());
     }
 
     @Test
@@ -111,24 +119,30 @@ class ResumenServiceTest {
     //Seguridad
 
     @Test
-    void compraAjenaNoSePuedeDescargarAunqueEsteEnS3() {
-        s3.subir("16/resumen-compra-16.txt", "datos de otra persona".getBytes(), "text/plain");
-
-        assertThatThrownBy(() -> servicio.descargarDeS3(16L))
-                .isInstanceOf(ApiException.class)
-                .hasFieldOrPropertyWithValue("status", HttpStatus.FORBIDDEN);       // 403
-    }
-
-    @Test
-    void compraDesactivadaYaNoSeVeEnElBucket() {
-        // El archivo sigue en S3, pero ms-compras dice "no existe" (está desactivada)
-        s3.subir("99/resumen-compra-99.txt", "compra desactivada".getBytes(), "text/plain");
+    void siElTicketNoEstaEnLaTablaNoSeDescargaAunqueEsteEnS3() {
+        // El archivo está en S3, pero el ticket 99 no llegó por la cola 1
+        s3.subir("99/resumen-compra-99.txt", "archivo suelto".getBytes(), "text/plain");
 
         assertThatThrownBy(() -> servicio.descargarDeS3(99L))
                 .isInstanceOf(ApiException.class)
                 .hasFieldOrPropertyWithValue("status", HttpStatus.NOT_FOUND);       // 404
     }
 
+    // El ticket 15, como quedó guardado en la tabla después de procesar la cola 1
+    private Ticket ticket15() {
+        Ticket ticket = new Ticket();
+        ticket.setNumeroResumen(15L);
+        ticket.setNombreCliente("Ana Pérez");
+        ticket.setEmailCliente("ana@correo.cl");
+        ticket.setNombreEvento("Festival de Jazz");
+        ticket.setFechaEvento(LocalDate.of(2027, 3, 20));
+        ticket.setCantidad(2);
+        ticket.setPrecioUnitario(new BigDecimal("18000"));
+        ticket.setPrecioTotal(new BigDecimal("36000"));
+        ticket.setFechaCompra(LocalDateTime.of(2026, 11, 12, 10, 30));
+        ticket.setFechaRegistro(LocalDateTime.now());
+        return ticket;
+    }
   
 
     // ms-compras falso: la 15 es del usuario, la 16 es de otra persona, el resto no existe o está desactivada
