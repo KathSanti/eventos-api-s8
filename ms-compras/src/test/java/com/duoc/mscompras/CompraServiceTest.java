@@ -24,6 +24,7 @@ import org.springframework.http.HttpStatus;
 import com.duoc.mscompras.dto.CompraRequest;
 import com.duoc.mscompras.dto.CompraResponse;
 import com.duoc.mscompras.exception.ApiException;
+import com.duoc.mscompras.messaging.TicketProducer;
 import com.duoc.mscompras.model.Compra;
 import com.duoc.mscompras.model.Evento;
 import com.duoc.mscompras.repository.CompraRepository;
@@ -38,6 +39,9 @@ class CompraServiceTest {
     private static final UsuarioActual ANA = new UsuarioActual("oid-ana", List.of("CLIENTE"));
     private static final UsuarioActual LUIS = new UsuarioActual("oid-luis", List.of("CLIENTE"));
     private static final UsuarioActual ADMIN = new UsuarioActual("oid-admin", List.of("ADMIN"));
+
+    @Mock
+    private TicketProducer ticketProducer;
 
     @Mock
     private CompraRepository compraRepository;
