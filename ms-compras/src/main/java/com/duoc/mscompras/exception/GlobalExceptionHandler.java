@@ -15,6 +15,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.amqp.AmqpException;
 
 // Convierte cualquier error en el mismo JSON:
 @RestControllerAdvice
@@ -54,6 +55,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Map<String, Object>> tipoInvalido(MethodArgumentTypeMismatchException ex) {
         return respuesta(HttpStatus.BAD_REQUEST, "Formato inválido para el parámetro '" + ex.getName() + "'");
+    }
+
+    // RabbitMQ caído si la compra no se guarda el @Transactional la deshace y se responde 503
+    @ExceptionHandler(AmqpException.class)
+    public ResponseEntity<Map<String, Object>> rabbitNoDisponible(AmqpException ex) {
+        log.error("No se pudo publicar en RabbitMQ", ex);
+        return respuesta(HttpStatus.SERVICE_UNAVAILABLE, "La cola de mensajes no está disponible");
     }
 
     // Cualquier otro error no controlado 500
