@@ -87,6 +87,7 @@ class CompraServiceTest {
                 .hasFieldOrPropertyWithValue("status", HttpStatus.CONFLICT);   // 409
 
         verify(compraRepository, never()).save(any());   // no se guardó nada
+        verify(ticketProducer).enviarError(argThat(error -> error.codigoHttp() == 409));   // cola 2
     }
 
     // ---------- Listar y filtrar ----------
