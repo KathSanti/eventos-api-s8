@@ -35,6 +35,7 @@ public class ResumenController {
         this.resumenService = resumenService;
     }
 
+
     @GetMapping
     public ResponseEntity<byte[]> generar(@PathVariable("numero") Long numero) {
         return comoDescarga(resumenService.generarArchivo(numero));

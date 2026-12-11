@@ -1,5 +1,20 @@
 package com.duoc.msresumenes.messaging;
 
+import java.time.LocalDateTime;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Component;
+
+import com.duoc.msresumenes.config.RabbitMQConfig;
+import com.duoc.msresumenes.dto.TicketErrorMensaje;
+import com.duoc.msresumenes.dto.TicketMensaje;
+import com.duoc.msresumenes.service.TicketService;
+
+import lombok.RequiredArgsConstructor;
+
 @Component
 @RequiredArgsConstructor
 public class TicketConsumer {
