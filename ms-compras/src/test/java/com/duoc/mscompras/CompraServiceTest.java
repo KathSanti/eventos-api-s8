@@ -90,6 +90,33 @@ class CompraServiceTest {
         verify(ticketProducer).enviarError(argThat(error -> error.codigoHttp() == 409));   // cola 2
     }
 
+
+    // Colas de RabbitMQ 
+
+    @Test
+    void unaCompraExitosaVaALaCola1() {
+        when(eventoRepository.findByNombreIgnoreCase("Rock Fest")).thenReturn(Optional.of(evento("Rock Fest", true)));
+        when(compraRepository.save(any(Compra.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        compraService.comprar(new CompraRequest("Ana", "ana@correo.cl", "Rock Fest", 2), ANA);
+
+        verify(ticketProducer).enviarBoleta(any());
+        verify(ticketProducer, never()).enviarError(any());
+    }
+
+    @Test
+    void eventoInexistenteVaALaCola2() {
+        when(eventoRepository.findByNombreIgnoreCase("No Existe")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> compraService.comprar(
+                new CompraRequest("Ana", "ana@correo.cl", "No Existe", 1), ANA))
+                .isInstanceOf(ApiException.class)
+                .hasFieldOrPropertyWithValue("status", HttpStatus.NOT_FOUND);   // 404
+
+        verify(ticketProducer).enviarError(argThat(error -> error.codigoHttp() == 404));
+        verify(ticketProducer, never()).enviarBoleta(any());
+    }
+
     // ---------- Listar y filtrar ----------
 
     @Test
