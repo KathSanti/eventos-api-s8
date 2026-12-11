@@ -17,15 +17,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
 
 import com.duoc.msresumenes.dto.ArchivoResumen;
-import com.duoc.msresumenes.dto.CompraDto;
 import com.duoc.msresumenes.exception.ApiException;
 import com.duoc.msresumenes.model.Asset;
 import com.duoc.msresumenes.repository.S3Repository;
 import com.duoc.msresumenes.service.GeneradorResumen;
 import com.duoc.msresumenes.service.ResumenService;
 
-import main.java.com.duoc.msresumenes.model.Ticket;
-import main.java.com.duoc.msresumenes.repository.TicketRepository;
+import com.duoc.msresumenes.model.Ticket;
+import com.duoc.msresumenes.repository.TicketRepository;
+
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 // Pruebas unitarias ResumenService simulando 
 class ResumenServiceTest {
@@ -144,21 +146,6 @@ class ResumenServiceTest {
         return ticket;
     }
   
-
-    // ms-compras falso: la 15 es del usuario, la 16 es de otra persona, el resto no existe o está desactivada
-    static class ComprasFalso implements ComprasClient {
-        @Override
-        public CompraDto obtenerCompra(Long numero) {
-            if (numero == 16L) {
-                throw ApiException.prohibido("La compra N° 16 no te pertenece");
-            }
-            if (numero != 15L) {
-                throw ApiException.noEncontrado("No existe la compra N° " + numero);
-            }
-            return new CompraDto(15L, "Ana Pérez", "ana@correo.cl", "Festival de Jazz", "2027-03-20",
-                    2, new BigDecimal("18000"), new BigDecimal("36000"), "2026-11-12T10:30:00");
-        }
-    }
 
     /** "Bucket" en memoria: un Map clave -> contenido. */
     static class S3EnMemoria implements S3Repository {

@@ -28,7 +28,7 @@ public class TicketConsumer {
     public int procesarCola() {
         int guardados = 0;
         TicketMensaje ticket;
-        while ((ticket = rabbitTemplate.receiveAndConvert(RabbitMQConfig.COLA_BOLETA,
+        while ((ticket = rabbitTemplate.receiveAndConvert(RabbitMQConfig.COLA_TICKET,
                 new ParameterizedTypeReference<TicketMensaje>() {})) != null) {
             try {
                 ticketService.guardar(ticket);
