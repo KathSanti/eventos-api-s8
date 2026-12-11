@@ -1,4 +1,4 @@
- package com.duoc.mscompras.config;
+package com.duoc.msresumenes.config;
 
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;

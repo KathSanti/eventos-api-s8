@@ -1,5 +1,7 @@
 package com.duoc.msresumenes.controller;
 
+import java.util.Map;
+
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -59,6 +61,11 @@ public class ResumenController {
     public ResponseEntity<Void> eliminar(@PathVariable("numero") Long numero) {
         resumenService.eliminarDeS3(numero);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/procesar")
+    public Map<String, Integer> procesarCola() {
+        return Map.of("ticketsGuardados", ticketConsumer.procesarCola());
     }
 
     
