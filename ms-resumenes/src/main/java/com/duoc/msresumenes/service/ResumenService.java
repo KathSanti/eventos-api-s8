@@ -14,18 +14,20 @@ import com.duoc.msresumenes.exception.ApiException;
 import com.duoc.msresumenes.model.Asset;
 import com.duoc.msresumenes.repository.S3Repository;
 
+import main.java.com.duoc.msresumenes.repository.TicketRepository;
+
 
 @Service
 public class ResumenService {
 
     private static final long TAMANO_MAXIMO = 1024 * 1024; // 1 MB
 
-    private final ComprasClient comprasClient;
+    private final TicketRepository ticketRepository;
     private final S3Repository s3Repository;
     private final GeneradorResumen generador;
 
-    public ResumenService(ComprasClient comprasClient, S3Repository s3Repository, GeneradorResumen generador) {
-        this.comprasClient = comprasClient;
+    public ResumenService(TicketRepository ticketRepository, S3Repository s3Repository, GeneradorResumen generador) {
+        this.ticketRepository = ticketRepository;
         this.s3Repository = s3Repository;
         this.generador = generador;
     }
