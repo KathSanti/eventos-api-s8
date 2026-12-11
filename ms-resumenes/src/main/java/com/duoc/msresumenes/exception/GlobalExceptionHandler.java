@@ -29,7 +29,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<Map<String, Object>> errorDeNegocio(ApiException ex) {
         if (ex.getStatus().is5xxServerError()) {
-            log.error("Error al comunicarse con ms-compras", ex);   // los 503 quedan en el log
+            log.error("Error de servicio", ex);   // los 503 quedan en el log
         }
         return respuesta(ex.getStatus(), ex.getMessage());
     }
@@ -83,6 +83,13 @@ public class GlobalExceptionHandler {
         }
         log.error("Error no controlado", ex);
         return respuesta(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor");
+    }
+
+    // Error al conectar con RabbitMQ 503
+    @ExceptionHandler(AmqpException.class)
+    public ResponseEntity<Map<String, Object>> rabbitNoDisponible(AmqpException ex) {
+        log.error("No se pudo conectar con RabbitMQ", ex);
+        return respuesta(HttpStatus.SERVICE_UNAVAILABLE, "La cola de mensajes no está disponible");
     }
 
     // JSON de respuesta para todos los errores 
