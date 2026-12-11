@@ -7,14 +7,15 @@ import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
-import com.duoc.msresumenes.client.ComprasClient;
+
 import com.duoc.msresumenes.dto.ArchivoResumen;
 import com.duoc.msresumenes.dto.CompraDto;
 import com.duoc.msresumenes.exception.ApiException;
 import com.duoc.msresumenes.model.Asset;
 import com.duoc.msresumenes.repository.S3Repository;
 
-import main.java.com.duoc.msresumenes.repository.TicketRepository;
+import com.duoc.msresumenes.model.Ticket;
+import com.duoc.msresumenes.repository.TicketRepository;
 
 
 @Service
@@ -35,7 +36,7 @@ public class ResumenService {
     // Genera el resumen como archivo físico (se descarga al computador
     public ArchivoResumen generarArchivo(Long numero) {
         validarNumero(numero);
-        CompraDto compra = comprasClient.obtenerCompra(numero);
+        CompraDto compra = buscarCompra(numero);
         return new ArchivoResumen(generador.nombreArchivo(numero), GeneradorResumen.CONTENT_TYPE, generador.generar(compra));
     }
 
@@ -73,10 +74,20 @@ public class ResumenService {
         return numero + "/" + generador.nombreArchivo(numero);
     }
 
-    // Antes de tocar S3: ms-compras confirma que la compra existe 
+    private CompraDto buscarCompra(Long numero) {
+        Ticket t = ticketRepository.findByNumeroResumen(numero)
+                .orElseThrow(() -> ApiException.noEncontrado(
+                        "El ticket N° " + numero + " no está guardado. Procesa la cola primero: POST /api/resumenes/procesar"));
+        return new CompraDto(t.getNumeroResumen(), t.getNombreCliente(), t.getEmailCliente(),
+                t.getNombreEvento(), String.valueOf(t.getFechaEvento()), t.getCantidad(),
+                t.getPrecioUnitario(), t.getPrecioTotal(), String.valueOf(t.getFechaCompra()));
+    }
+
+
+    // Antes de tocar S3: el ticket tiene que estar guardado en la tabla
     private String claveExistente(Long numero) {
         validarNumero(numero);
-        comprasClient.obtenerCompra(numero);   // 404 si no existe o está desactivada, 403 si no es de ella
+        buscarCompra(numero);    // 404 si no est en la tabla 
         String key = claveDe(numero);
         if (!s3Repository.existe(key)) {
             throw ApiException.noEncontrado(
