@@ -4,8 +4,10 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-import com.duoc.mscompras.model.Compra;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
+// Contrato los mismos campos que el TicketMensaje de ms-compras
+@JsonIgnoreProperties(ignoreUnknown = true)
 public record TicketMensaje(
 
         Long numeroResumen,
