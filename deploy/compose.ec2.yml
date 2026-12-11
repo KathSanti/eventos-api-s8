@@ -45,6 +45,12 @@ services:
       ENTRA_JWKS_URI: ${ENTRA_JWKS_URI:?Falta ENTRA_JWKS_URI}
       ENTRA_AUDIENCE: ${ENTRA_AUDIENCE:?Falta ENTRA_AUDIENCE}
       JAVA_TOOL_OPTIONS: "-Xmx320m -XX:MaxMetaspaceSize=128m"
+      DB_HOST: ${DB_HOST:?Falta DB_HOST (endpoint de RDS)}
+      #Credenciales Rds
+      DB_PORT: ${DB_PORT:-3306}
+      DB_USER: ${DB_USER:?Falta DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD:?Falta DB_PASSWORD}
+      RESUMENES_DB_NAME: resumenes_db
     ports:
       - "8082:8082"
     networks:

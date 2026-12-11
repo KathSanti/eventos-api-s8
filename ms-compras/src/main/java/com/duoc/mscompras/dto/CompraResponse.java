@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-import com.duoc.mscompras.model.Compra;
+import com.duoc.msresume.model.Compra;
 
 // Resumen de compra lo que se devuelve al cliente
 
