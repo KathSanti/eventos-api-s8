@@ -3,8 +3,11 @@ package com.duoc.mscompras.service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +24,7 @@ import com.duoc.mscompras.model.Evento;
 import com.duoc.mscompras.repository.CompraRepository;
 import com.duoc.mscompras.repository.EventoRepository;
 import com.duoc.mscompras.security.UsuarioActual;
+
 
 import lombok.RequiredArgsConstructor;
 
@@ -126,6 +130,19 @@ public class CompraService {
     }
 
     public List<EstadisticaEventoDto> estadisticasPorEvento() {
-    return compraRepository.estadisticasPorEvento();
+        Map<String, List<Compra>> comprasPorEvento = compraRepository.findAll().stream()
+                .filter(Compra::isActiva)
+                .collect(Collectors.groupingBy(c -> c.getEvento().getNombre()));
+
+        return comprasPorEvento.entrySet().stream()
+                .map(entry -> new EstadisticaEventoDto(
+                        entry.getKey(),
+                        entry.getValue().size(),
+                        entry.getValue().stream().mapToLong(Compra::getCantidad).sum(),
+                        entry.getValue().stream()
+                                .map(Compra::getPrecioTotal)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add)))
+                .sorted(Comparator.comparingLong(EstadisticaEventoDto::entradasVendidas).reversed())
+                .toList();
     }
 }
