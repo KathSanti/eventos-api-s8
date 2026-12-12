@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.duoc.mscompras.dto.CompraRequest;
 import com.duoc.mscompras.dto.CompraResponse;
+import com.duoc.mscompras.dto.EstadisticaEventoDto;
 import com.duoc.mscompras.security.UsuarioActual;
 import com.duoc.mscompras.service.CompraService;
 
@@ -67,5 +68,11 @@ public class CompraController {
     public ResponseEntity<Void> desactivar(@PathVariable("numero") Long numero) {
         compraService.desactivar(numero);
         return ResponseEntity.noContent().build();   // 204
+    }
+
+    @GetMapping("/estadisticas")
+    @PreAuthorize("hasRole('ADMIN')")
+    public List<EstadisticaEventoDto> estadisticas() {
+        return compraService.estadisticasPorEvento();
     }
 }

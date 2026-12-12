@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.duoc.mscompras.dto.CompraRequest;
 import com.duoc.mscompras.dto.CompraResponse;
+import com.duoc.mscompras.dto.EstadisticaEventoDto;
 import com.duoc.mscompras.dto.TicketErrorMensaje;
 import com.duoc.mscompras.dto.TicketMensaje;
 import com.duoc.mscompras.exception.ApiException;
@@ -122,5 +123,9 @@ public class CompraService {
 
     private ApiException noExiste(Long numero) {
         return ApiException.noEncontrado("No existe la compra N° " + numero);
+    }
+
+    public List<EstadisticaEventoDto> estadisticasPorEvento() {
+    return compraRepository.estadisticasPorEvento();
     }
 }
