@@ -1,6 +1,6 @@
 # ms-compras
 
-Microservicio de **eventos y compras de entradas**. Su base de datos es **MySQL** (local con Docker, AWS RDS en la EC2).
+Microservicio de **eventos y compras de entradas**. Es el **productor** de la mensajería: cada compra se guarda en **MySQL** (`compras_db`, AWS RDS) y se publica en RabbitMQ.
 
 [← Volver al README principal](../README.md)
 
@@ -10,11 +10,23 @@ Microservicio de **eventos y compras de entradas**. Su base de datos es **MySQL*
 |---|---|---|---|
 | GET | `/api/eventos` | Público | Eventos disponibles con nombre, fecha y precio |
 | POST | `/api/eventos` | ADMIN | Crea un evento |
-| POST | `/api/compras` | CLIENTE | Reserva entradas y devuelve el resumen de compra (`numeroResumen`) |
+| POST | `/api/compras` | CLIENTE | Reserva entradas, guarda la compra y publica el ticket en la cola 1. Devuelve el `numeroResumen` |
 | GET | `/api/compras` | CLIENTE, ADMIN | Mis compras. Filtro opcional: `?evento=Rock Fest` |
 | GET | `/api/compras/{numero}` | CLIENTE, ADMIN | Una compra. El cliente solo ve las suyas |
+| GET | `/api/compras/estadisticas` | ADMIN | Ventas y reservas por evento: compras, entradas vendidas e ingresos (solo compras activas) |
 | DELETE | `/api/compras/{numero}` | ADMIN | Desactivado lógico: `activa = false` (no se borra) |
 | GET | `/salud` | Público | Lo usa GitHub Actions después de desplegar |
+
+## Mensajería (productor)
+
+`CompraService.comprar(...)` publica con `TicketProducer` en el exchange `compras.exchange` (direct, mensajes en JSON):
+
+| Resultado de la compra | Mensaje | Destino | Respuesta al cliente |
+|---|---|---|---|
+| Sale bien | `TicketMensaje` (datos del ticket) | Cola 1 · `boletas.queue` | **201** |
+| El evento no existe | `TicketErrorMensaje` (motivo, código, solicitud y fecha) | Cola 2 · `boletas_error.queue` | **404** |
+| El evento no está disponible | `TicketErrorMensaje` | Cola 2 · `boletas_error.queue` | **409** |
+| RabbitMQ caído | — (`@Transactional` deshace la compra) | — | **503** |
 
 ## Seguridad en 4 capas
 
@@ -42,13 +54,7 @@ Microservicio de **eventos y compras de entradas**. Su base de datos es **MySQL*
 
 ## Cómo correrlo en tu computador
 
-```bash
-# en la raíz del repo
-cp .env.example .env            # completa ENTRA_ISSUER, ENTRA_JWKS_URI y ENTRA_AUDIENCE
-docker compose up --build       # MySQL + ms-compras en http://localhost:8081
-```
-
-Para correrlo desde el IDE: `docker compose up -d mysql-compras` y luego ejecuta `MsComprasApplication`. Las variables se leen del `.env`.
+Necesita MySQL y RabbitMQ: sigue [Correr en tu computador](../README.md#correr-en-tu-computador) y ejecuta `MsComprasApplication`.
 
 ## Tests
 
@@ -59,10 +65,8 @@ cd ms-compras
 
 | Test | Qué revisa |
 |---|---|
-| `CompraServiceTest` | Total con precio de la BD, dueño = token, filtro por evento, compra ajena (403), desactivada (404 cliente / visible admin), evento no disponible (409) |
+| `CompraServiceTest` | Total con el precio de la BD, dueño = token, filtro por evento, compra ajena (403), desactivada (404 cliente / visible admin), evento no disponible (409), **compra exitosa → cola 1** y **evento inexistente → cola 2** |
 | `EventoServiceTest` | El catálogo no muestra eventos pasados, nombre repetido (409) |
-| `MsComprasApplicationTests` | La aplicación completa levanta (H2 + valores falsos de Entra ID) |
+| `MsComprasApplicationTests` | La aplicación completa levanta (H2 y valores falsos) |
 
-## Dónde se engancha RabbitMQ (sprint semana 7)
-
-En `CompraService.comprar(...)`, justo después de `compraRepository.save(...)`, hay un comentario `SPRINT SEMANA 7`. Ahí el productor enviará la boleta a la cola.
+Los tests no necesitan RabbitMQ: el `TicketProducer` es un mock.
