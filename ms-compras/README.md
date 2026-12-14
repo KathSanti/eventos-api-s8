@@ -70,3 +70,4 @@ cd ms-compras
 | `MsComprasApplicationTests` | La aplicación completa levanta (H2 y valores falsos) |
 
 Los tests no necesitan RabbitMQ: el `TicketProducer` es un mock.
+
